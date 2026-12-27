@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content {
+            includeGroupByRegex("net\\.runelite.*")
+        }
+    }
+    mavenCentral()
+}
+
+// Until RuneLite releases the GPU API: its gpu-api branch, built with "gradlew :client:jar" in the folder next to this one
+def runeLiteVersion = '1.13.10'
+def gpuApiClient = files("../runelite-gpu-api/runelite-client/build/libs/client-${runeLiteVersion}.jar")
+
+dependencies {
+    // First, so its classes are used instead of the ones in the normal client
+    compileOnly gpuApiClient
+    compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
+
+    compileOnly 'org.projectlombok:lombok:1.18.30'
+    annotationProcessor 'org.projectlombok:lombok:1.18.30'
+
+    testImplementation gpuApiClient
+    testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
+    testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+    testImplementation 'junit:junit:4.12'
+}
+
+group = 'com.niceskies'
+version = '1.0.0-dev'
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(11)
+}
+
+tasks.register('run', JavaExec) {
+    group = 'application'
+    description = 'Starts RuneLite from the gpu-api branch with Nice Skies.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.niceskies.NiceSkiesPluginTest'
+    jvmArgs '-ea', '-Xmx768m'
+    args '--developer-mode'
+}
